@@ -4,6 +4,10 @@
 	classes = {};
 	objectVersion = 56;
 	objects = {
+        00000000000000000000006E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationView.swift; sourceTree = "<group>"; };
+        0000000000000000000000D2 = { isa = PBXBuildFile; fileRef = 00000000000000000000006E; };
+        00000000000000000000006D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Foundations.swift; sourceTree = "<group>"; };
+        0000000000000000000000D1 = { isa = PBXBuildFile; fileRef = 00000000000000000000006D; };
         00000000000000000000006C = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         0000000000000000000000D0 = { isa = PBXBuildFile; fileRef = 00000000000000000000006C; };
 		00000000000000000000006B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
@@ -24,11 +28,11 @@
 		0000000000000000000000CC = { isa = PBXBuildFile; fileRef = 000000000000000000000068; };
 		000000000000000000000001 = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; }; buildConfigurationList = 00000000000000000000000A; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base,); mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000005,); };
 		000000000000000000000002 = { isa = PBXGroup; children = (00000000000000000000006C, 000000000000000000000003, 000000000000000000000004,); sourceTree = "<group>"; };
-		000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068, 000000000000000000000069, 00000000000000000000006A, 00000000000000000000006B,); path = Sources; sourceTree = "<group>"; };
+		000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068, 000000000000000000000069, 00000000000000000000006A, 00000000000000000000006B, 00000000000000000000006D, 00000000000000000000006E,); path = Sources; sourceTree = "<group>"; };
 		000000000000000000000004 = { isa = PBXGroup; children = (000000000000000000000006,); name = Products; sourceTree = "<group>"; };
 		000000000000000000000005 = { isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000B; buildPhases = (000000000000000000000007, 000000000000000000000008, 000000000000000000000009,); buildRules = (); dependencies = (); name = Keyline; productName = Keyline; productReference = 000000000000000000000006; productType = "com.apple.product-type.application"; };
 		000000000000000000000006 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Keyline.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		000000000000000000000007 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000CD, 0000000000000000000000CE, 0000000000000000000000CF,); runOnlyForDeploymentPostprocessing = 0; };
+		000000000000000000000007 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000CD, 0000000000000000000000CE, 0000000000000000000000CF, 0000000000000000000000D1, 0000000000000000000000D2,); runOnlyForDeploymentPostprocessing = 0; };
 		000000000000000000000008 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		000000000000000000000009 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000D0,); runOnlyForDeploymentPostprocessing = 0; };
 		00000000000000000000000A = { isa = XCConfigurationList; buildConfigurations = (000000000000000000000014, 000000000000000000000015,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
@@ -44,7 +48,7 @@
                 "INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphone*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
                 IPHONEOS_DEPLOYMENT_TARGET = 17.0;
                 MACOSX_DEPLOYMENT_TARGET = 14.0;
-                MARKETING_VERSION = 0.2;
+                MARKETING_VERSION = 0.3;
                 PRODUCT_BUNDLE_IDENTIFIER = com.jeremykreutzbender.keyline;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SDKROOT = auto;
@@ -64,7 +68,7 @@
                 "INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphone*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
                 IPHONEOS_DEPLOYMENT_TARGET = 17.0;
                 MACOSX_DEPLOYMENT_TARGET = 14.0;
-                MARKETING_VERSION = 0.2;
+                MARKETING_VERSION = 0.3;
                 PRODUCT_BUNDLE_IDENTIFIER = com.jeremykreutzbender.keyline;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SDKROOT = auto;

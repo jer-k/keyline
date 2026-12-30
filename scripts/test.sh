@@ -4,5 +4,5 @@ cd "$(dirname "$0")/.."
 mkdir -p .build
 python3 Tests/Fixtures.py
 plutil -lint Keyline.xcodeproj/project.pbxproj
-swiftc -swift-version 5 Sources/{Lesson,Instrument,Library,Import,Session}.swift Tests/PracticeTests.swift -o .build/tests
+nice -n 15 swiftc -j 1 -swift-version 5 Sources/{Lesson,Instrument,Library,Import,Session,Foundations}.swift Tests/PracticeTests.swift -o .build/tests
 .build/tests "$@"

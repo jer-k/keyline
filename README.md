@@ -1,15 +1,18 @@
-# Keyline 0.2
+# Keyline 0.3
 
 An offline iPhone piano trainer for the Casio CT-S300. The sheet music, perspective track and interactive keyboard follow one practice timeline. The app has no accounts, network service, analytics or external package dependencies.
 
 ![Five fingers in the native practice screen](Screens/Practice.png)
 
-## Start here
+## Your first session
 
-1. Open **Five fingers**, leave **Learn** selected and tap **Begin practice**. Turn the phone sideways for more room. Place your right thumb on middle C, just left of the central pair of black keys.
-2. Play on a connected MIDI instrument or tap the keys at the bottom. In Learn, the next note waits for you. For stacked notes, play every key in the group.
-3. Tap the sliders to switch between Ivory and Walnut, fade the falling notes, hide finger numbers or move to Staff only. Tap Resume to continue in place. The tempo control changes speed without restarting.
-4. Try **Listen** to hear the sequence, then **Play** for a count-in and a timed run. The optional metronome marks quarter notes and accents the first beat. After a run you can retry the weakest bar, repeat the full piece or move to the next lesson.
+1. Choose **Foundations → Middle C and the staff**. Find the third pair of black keys from the left on the Casio. Middle C sits just to their left.
+2. Tap **Hear it** to follow the first bar. Move through it with the arrows, compare each note on the staff with its highlighted key, and try the notes on the keyboard. Scroll down for the explanation and a question. Answering has no effect on your score.
+3. Choose **Practice · First steps**, leave **Learn** selected and tap **Begin practice**. Turn the phone sideways. Play on a MIDI keyboard or tap the keys on screen. Learn waits for every key, including stacked notes.
+4. Tap the book while practicing to revisit the explanation. **Resume practice** picks up at the same note. The back arrow leaves the exercise paused. Use the sliders to switch between Ivory and Walnut, fade the track, hide finger numbers or read the staff alone.
+5. Try **Listen** to hear the sequence, then **Play** for a timed run. The optional metronome marks quarter notes and accents the first beat. After a run, retry the weakest bar, read the lesson again or move on.
+
+The Foundations tab organizes the material into Finding notes, Feeling the beat, Changing position and Playing together. Lessons include a goal and a book link to the related topic. Try [Beats, bars and note lengths](Screens/Counting.png) for a worked example.
 
 The 12 original studies cover stepwise reading, intervals, rhythmic values, an octave, bass clef, chords and hands together. **Generate a sight-reading drill** gives you a new four-bar right-hand pattern.
 
@@ -26,16 +29,22 @@ Choose **My music → Import from Files** or the plus button. One selection can 
 
 - The app scores note starts. It does not grade releases, sustain pedal, dynamics or exact chord simultaneity in Learn. In Play, a perfect group requires each note within 90 ms. The outer timing window is up to 220 ms, shortened on the late side for closely spaced notes. Wrong notes, retries and misses lower the score.
 - Full runs keep separate Learn and Play bests. Partial runs count toward activity without replacing full-piece records. Listen never contributes to scores.
-- This is simplified practice notation. Rest timing is preserved as time between attacks. Printed rests, beaming, key signatures, repeats, ornaments, pickup measures, multiple voices, changes in tempo or meter and complex enharmonic spellings are not reproduced faithfully. Export an unfolded piano arrangement in a steady meter for best results. The sound is a short synthesized guide tone. The Casio produces its own sound for incoming MIDI.
+- This is simplified practice notation. Rest timing is preserved as time between attacks. Printed rests, beaming, key signatures, repeats, ornaments, pickup measures, multiple voices, changes in tempo or meter and complex enharmonic spellings are not reproduced faithfully. Export an unfolded piano arrangement in a steady meter for best results. The guide uses synthesized tones. Demonstrations follow written note lengths up to eight seconds per note. The Casio produces its own sound for incoming MIDI.
 - Very wide pieces can make touch targets small. A physical keyboard is preferable for these scores. Core MIDI listens to all sources, displays one source name and pauses when the last source disconnects.
 
-## Build status
+## Trying the app
 
-The SwiftUI application targets iPhone on iOS 17 or later. The Mac command-line build uses the same lesson engine, UI, storage and MIDI input for development. The screen captures in Screens use native Mac views sized to approximate the available phone display. iOS controls and safe areas may differ.
+**On iPhone.** Open Keyline.xcodeproj in Xcode. Connect the unlocked iPhone with a data cable and approve pairing if prompted. Sign in under Xcode → Settings → Accounts. Select the Keyline target, then choose your Personal Team under Signing & Capabilities. Select your phone as the run destination. Press Command-R and follow any Developer Mode or trust prompts on the phone. Keep the same bundle identifier for future installs if possible.
 
-**iPhone validation is pending.** Full Xcode and an iOS SDK have not been used. When ready, open Keyline.xcodeproj in Xcode, choose the Keyline target, set your personal signing team, and run on your iPhone. Check portrait and landscape, Files import, audio, interruptions, and the CT-S300 with a data-capable USB connection and suitable phone adapter. Verify that playing C4 advances the first exercise exactly once, test a chord, then disconnect and reconnect during practice.
+**On Mac with low overhead.** Double-click Play Keyline.command. It opens a prebuilt app when available. Use the touch keyboard, USB MIDI or typing keys A S D F G H J K L and semicolon for up to ten visible white keys from left to right. Space pauses or resumes. The first four notes of First steps use A S D S. Progress and files are local to each installation.
 
-**Optional Mac test.** Double-click Play Keyline.command. It builds the test app if needed. Use the on-screen piano, USB MIDI, or A S D F G H J K L and semicolon for up to ten visible white keys from left to right. Space pauses or resumes.
+**On a simulated iPhone.** Double-click Try Keyline on iPhone Simulator.command on this Mac. It reuses an available iPhone or boots one simulator. Press Return in Terminal when finished to shut down a simulator started by the launcher. The launcher checks memory pressure before starting up. Use the built-in piano for this test.
+
+## Validation
+
+Xcode 26.6 built the unsigned device target and the arm64 iOS simulator target. The app targets iOS 17 and newer. Screens/iPhone-library.png shows the simulator launch. Other captures use the shared native views at phone widths on macOS. The long counting screenshot shows the lesson content in a single image.
+
+A physical iPhone and keyboard still need testing. Check portrait and landscape, Files import, audio, interruptions, and the CT-S300 with a data-capable USB connection and suitable phone adapter. Verify that playing middle C advances the first exercise once. Try a chord, then disconnect and reconnect during practice.
 
 ## Developer checks
 
@@ -43,7 +52,7 @@ Run from this directory with Apple Command Line Tools and Python 3.
 
 - `scripts/build-mac.sh` compiles, locally signs and verifies the Mac app.
 - `scripts/test.sh` generates small original fixtures and checks the practice engine, session flow, file readers and storage. Add `--midi` to send two test notes through a temporary virtual Core MIDI source. Other MIDI listeners may hear them.
-- `scripts/render.sh` renders nine screen configurations in .build.
+- `scripts/render.sh` renders the library, foundations, practice and results at several sizes in .build.
 - `swift scripts/Icon.swift` regenerates the 1024-pixel app icon from vector shapes.
 
 The source archive excludes compiled binaries, local progress and test output.

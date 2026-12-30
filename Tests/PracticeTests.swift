@@ -4,6 +4,7 @@ import CoreMIDI
 @main
 struct PracticeTests {
     @MainActor static func main() throws {
+        foundations()
         for lesson in Lesson.studies+[Lesson.reading()] {
             precondition(lesson.fitsCasio && lesson.bars == 4)
             var round = Round(lesson:lesson)
@@ -80,6 +81,49 @@ struct PracticeTests {
         print("PASS   Library → lesson → results → weak bar → replay, preserving full-piece records")
         if CommandLine.arguments.contains("--midi") { midiLoopback() }
     }
+    @MainActor static func foundations() {
+        let topics = FoundationLesson.chapters.flatMap(\.topics)
+        precondition(topics.map(\.id) == Lesson.studies.map(\.id))
+        for study in Lesson.studies+[Lesson.reading()] {
+            guard let topic = FoundationLesson.topic(for:study.id) else { fatalError("Missing foundation") }
+            let example = topic.excerpt(from:study)
+            precondition(example.bars == topic.bars && !topic.idea.isEmpty && !topic.example.isEmpty)
+            precondition(topic.choices.indices.contains(topic.answer) && !topic.reasoning.isEmpty)
+            for i in example.strikes.indices {
+                precondition(Round(example:example,step:i).target == study.strikes[i])
+            }
+        }
+        let s = Session(demo:true)
+        let lesson = Lesson.studies[3]
+        s.shelf = .foundations
+        s.explain(lesson)
+        precondition(s.screen == .foundation && s.topic?.id == "length")
+        s.closeExplanation()
+        precondition(s.screen == .library && s.shelf == .foundations)
+        s.choose(lesson)
+        s.bpm = 56
+        s.first = 2
+        s.explain(lesson)
+        s.closeExplanation()
+        precondition(s.screen == .setup && s.first==2 && s.bpm==56)
+        s.begin()
+        s.press(65,local:false)
+        let index = s.round.index
+        precondition(index == 1)
+        s.explain(lesson)
+        s.press(64,local:false)
+        precondition(s.round.phase == .paused && s.round.index==index)
+        s.closeExplanation()
+        s.toggle()
+        precondition(s.screen == .practice && s.round.index==index && s.round.phase == .active)
+        for note in s.round.lesson.strikes.dropFirst() { s.press(note.notes[0].pitch,local:false) }
+        precondition(s.screen == .results && s.journal.runs==1)
+        s.explain(lesson)
+        s.closeExplanation()
+        precondition(s.screen == .results && s.journal.runs==1)
+        print("PASS   Foundations coverage, examples, answer keys, unscored review, settings and mid-bar resume")
+    }
+
     static func imports() throws {
         let folder = URL(fileURLWithPath:".build/fixtures",isDirectory:true)
         func url(_ file: String) -> URL { folder.appendingPathComponent(file) }

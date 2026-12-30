@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 #endif
 
-enum Screen { case library, setup, practice, results, history }
-enum Shelf: String, CaseIterable { case studies = "Lessons", songs = "My music" }
+enum Screen { case library, setup, practice, results, history, foundation }
+enum Shelf: String, CaseIterable { case studies = "Lessons", foundations = "Foundations", songs = "My music" }
 
 @MainActor
 final class Session: ObservableObject {
@@ -124,6 +124,27 @@ final class Session: ObservableObject {
         guard !demo, historyAvailable else { return }
         do { try library.write(journal) } catch { issue = error.localizedDescription }
     }
+    private(set) var previousScreen = Screen.library
+    private(set) var exampleLesson = Lesson.studies[0]
+    var topic: FoundationLesson? { FoundationLesson.topic(for:exampleLesson.id) }
+    func explain(_ lesson: Lesson) {
+        guard screen != .foundation, FoundationLesson.topic(for:lesson.id) != nil else { return }
+        pause()
+        previousScreen = screen
+        exampleLesson = lesson
+        screen = .foundation
+    }
+    func closeExplanation() {
+        audio.silence()
+        screen = previousScreen
+    }
+    func previewEvent(_ event: Strike, bpm: Int) {
+        if screen == .foundation && !demo { audio.demonstrate(event,bpm:bpm) }
+    }
+    func stopPreview() { audio.silence() }
+    func previewKey(_ key: Int) {
+        if screen == .foundation && !demo { audio.play(key) }
+    }
     func choose(_ item: Lesson) {
         selected = item
         bpm = item.bpm
@@ -162,7 +183,10 @@ final class Session: ObservableObject {
         begin()
     }
     func pause() {
-        if screen == .practice && round.phase == .active { round.pause(now) }
+        if screen == .practice && round.phase == .active {
+            round.pause(now)
+            audio.silence()
+        }
     }
     func toggle() {
         if round.phase == .active { pause() } else { round.start(now) }
@@ -186,7 +210,7 @@ final class Session: ObservableObject {
         guard copy.index != i else { return }
         if mode == .listen {
             for n in i..<min(copy.index,i+4) {
-                for key in round.lesson.strikes[n].keys { audio.play(key) }
+                audio.demonstrate(round.lesson.strikes[n],bpm:bpm)
             }
         }
         round = copy

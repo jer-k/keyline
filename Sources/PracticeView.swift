@@ -29,6 +29,10 @@ struct PracticeView: View {
                                 switch session.screen {
                                 case .library: library
                                 case .setup: setup
+                                case .foundation:
+                                    if let topic = session.topic {
+                                        FoundationView(topic:topic,lesson:session.exampleLesson,session:session)
+                                    }
                                 case .history: progress
                                 case .results: results
                                 default: EmptyView()
@@ -37,7 +41,15 @@ struct PracticeView: View {
                             .frame(maxWidth:.infinity,alignment:.leading)
                             .padding(.vertical,wide ? 14 : 22)
                         }.id(session.screen).scrollIndicators(.hidden)
-                        if session.screen == .setup {
+                        if session.screen == .foundation {
+                            primary(explanationAction,symbol:session.previousScreen == .practice ? "play.fill" : "arrow.right") {
+                                if session.previousScreen == .library { session.choose(session.exampleLesson) }
+                                else {
+                                    session.closeExplanation()
+                                    if session.screen == .practice { session.toggle() }
+                                }
+                            }.padding(.vertical,8)
+                        } else if session.screen == .setup {
                             primary(session.mode == .listen ? "Listen" : "Begin practice",symbol:"play.fill") { session.begin() }
                                 .padding(.vertical,8)
                         }
@@ -73,6 +85,15 @@ struct PracticeView: View {
         #endif
     }
 
+    private var explanationAction: String {
+        switch session.previousScreen {
+        case .practice: return "Resume practice"
+        case .results: return "Back to results"
+        case .setup: return "Back to lesson"
+        default: return "Practice · "+session.exampleLesson.title
+        }
+    }
+
     private func idle() {
         #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = phase == .active && session.screen == .practice && session.round.phase == .active
@@ -98,12 +119,15 @@ struct PracticeView: View {
                 icon("chart.bar","Practice history") { session.screen = .history }
                 icon("plus.circle","Import music") { importing = true }.disabled(session.busy)
             } else {
-                Button { session.screen = .library } label:{
-                    Label("Library",systemImage:"chevron.left").font(.system(size:15,weight:.medium))
+                Button {
+                    if session.screen == .foundation { session.closeExplanation() }
+                    else { session.screen = .library }
+                } label:{
+                    Label(session.screen == .foundation ? "Back" : "Library",systemImage:"chevron.left").font(.system(size:15,weight:.medium))
                         .foregroundStyle(Color.wine).frame(height:44).contentShape(Rectangle())
                 }
                 Spacer()
-                Text(session.screen == .history ? "Practice journal" : session.subtitle)
+                Text(session.screen == .foundation ? "Foundations" : session.screen == .history ? "Practice journal" : session.subtitle)
                     .font(.script(18)).foregroundStyle(Color.wine)
             }
         }.frame(height:53)
@@ -133,26 +157,28 @@ struct PracticeView: View {
     }
     private var library: some View {
         Group {
-            let next = session.resume ?? Lesson.studies[0]
-            Button { session.choose(next) } label:{
-                VStack(alignment:.leading,spacing:7) {
-                    HStack {
-                        small(session.resume==nil ? "Start here" : "Continue practicing")
-                        Spacer()
-                        Image(systemName:"arrow.up.right").foregroundStyle(Color.wine)
-                    }
-                    Text(next.title).font(.book(28,bold:true)).lineLimit(1).minimumScaleFactor(0.72)
-                    Text("\(next.bars) bars  ·  \(next.hands.rawValue) hand\(next.hands == .both ? "s" : "")  ·  ♩ = \(next.bpm)").font(.script(16)).foregroundStyle(Color.sepia)
-                    ScoreView(round:Round(lesson:next),fingers:false,only:false,hands:next.hands)
-                        .frame(height:next.hands == .both ? 122 : 75)
-                }.padding(.horizontal,17).padding(.top,15).padding(.bottom,7)
-                    .background(Color(hex:0xf5e9cf),in:RoundedRectangle(cornerRadius:13))
-                    .overlay(RoundedRectangle(cornerRadius:13).stroke(Color.rule.opacity(0.8))).contentShape(Rectangle())
+            if session.shelf != .foundations {
+                let next = session.resume ?? Lesson.studies[0]
+                Button { session.choose(next) } label:{
+                    VStack(alignment:.leading,spacing:7) {
+                        HStack {
+                            small(session.resume==nil ? "Start here" : "Continue practicing")
+                            Spacer()
+                            Image(systemName:"arrow.up.right").foregroundStyle(Color.wine)
+                        }
+                        Text(next.title).font(.book(28,bold:true)).lineLimit(1).minimumScaleFactor(0.72)
+                        Text("\(next.bars) bars  ·  \(next.hands.rawValue) hand\(next.hands == .both ? "s" : "")  ·  ♩ = \(next.bpm)").font(.script(16)).foregroundStyle(Color.sepia)
+                        ScoreView(round:Round(lesson:next),fingers:false,only:false,hands:next.hands)
+                            .frame(height:next.hands == .both ? 122 : 75)
+                    }.padding(.horizontal,17).padding(.top,15).padding(.bottom,7)
+                        .background(Color(hex:0xf5e9cf),in:RoundedRectangle(cornerRadius:13))
+                        .overlay(RoundedRectangle(cornerRadius:13).stroke(Color.rule.opacity(0.8))).contentShape(Rectangle())
+                }
+                HStack(spacing:7) {
+                    Image(systemName:session.source == nil ? "pianokeys" : "cable.connector")
+                    Text(session.source ?? "Touch keyboard  ·  Connect USB MIDI to play").lineLimit(2)
+                }.font(.system(size:13,weight:.medium)).foregroundStyle(Color.sepia)
             }
-            HStack(spacing:7) {
-                Image(systemName:session.source == nil ? "pianokeys" : "cable.connector")
-                Text(session.source ?? "Touch keyboard  ·  Connect USB MIDI to play").lineLimit(2)
-            }.font(.system(size:13,weight:.medium)).foregroundStyle(Color.sepia)
             choices(Shelf.allCases,$session.shelf)
             if session.shelf == .studies {
                 HStack {
@@ -161,16 +187,37 @@ struct PracticeView: View {
                     Text("\(Lesson.studies.filter { session.journal.records[$0.id] != nil }.count) of \(Lesson.studies.count) complete").font(.script(14)).foregroundStyle(Color.sepia)
                 }
                 LazyVStack(spacing:0) {
-                    ForEach(Array(Lesson.studies.enumerated()),id:\.element.id) { i,study in
-                        if [0,5,8,10].contains(i) {
-                            section([0:"I   ·   Reading treble",5:"II   ·   Moving around",8:"III   ·   Chords",10:"IV   ·   Hands together"][i] ?? "")
+                    ForEach(FoundationLesson.chapters) { chapter in
+                        section(chapter.id+"   ·   "+chapter.name)
+                        ForEach(chapter.topics) { topic in
+                            if let i = Lesson.studies.firstIndex(where:{ $0.id == topic.id }) {
+                                row(Lesson.studies[i],number:String(format:"%02d",i+1))
+                            }
                         }
-                        row(study,number:String(format:"%02d",i+1))
                     }
                     Button { session.choose(.reading()) } label:{
                         Label("Generate a sight-reading drill",systemImage:"shuffle").font(.book(17,bold:true))
                             .frame(maxWidth:.infinity,minHeight:55).foregroundStyle(Color.wine)
                     }
+                }
+            } else if session.shelf == .foundations {
+                Text("Piano foundations").font(.book(29,bold:true))
+                Text("Start with middle C or look up a skill. Each topic includes an example you can hear and play.").font(.book(17)).lineSpacing(4)
+                ForEach(FoundationLesson.chapters) { chapter in
+                    VStack(alignment:.leading,spacing:5) {
+                        section(chapter.id+"   ·   "+chapter.name)
+                        Text(chapter.purpose).font(.book(16)).foregroundStyle(Color.sepia).lineSpacing(3)
+                            .fixedSize(horizontal:false,vertical:true).padding(.bottom,6)
+                        ForEach(chapter.topics) { topic in
+                            if let item = Lesson.studies.first(where:{ $0.id == topic.id }) {
+                                topicLink(item,topic:topic)
+                            }
+                        }
+                    }
+                }
+                Button { session.explain(.reading()) } label:{
+                    Label("Sight-reading a new pattern",systemImage:"shuffle").font(.book(17,bold:true))
+                        .foregroundStyle(Color.wine).frame(minHeight:44)
                 }
             } else {
                 if session.busy { ProgressView("Opening music…") }
@@ -188,6 +235,27 @@ struct PracticeView: View {
                 }
                 primary("Import from Files",symbol:"square.and.arrow.down") { importing = true }.disabled(session.busy)
             }
+        }
+    }
+    private func topicLink(_ item: Lesson,topic: FoundationLesson) -> some View {
+        Button { session.explain(item) } label:{
+            HStack(spacing:12) {
+                Image(systemName:"book").foregroundStyle(Color.wine)
+                Text(topic.title).font(.book(17,bold:true)).multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName:"chevron.right").font(.caption).foregroundStyle(Color.sepia)
+            }.frame(minHeight:44).contentShape(Rectangle())
+        }.overlay(alignment:.bottom) { Divider() }
+    }
+
+    @ViewBuilder private var topicIntro: some View {
+        let item = session.selected
+        if let topic = FoundationLesson.topic(for:item.id) {
+            VStack(alignment:.leading,spacing:9) {
+                small("What you’ll learn")
+                Text(topic.goal).font(.book(18)).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
+                topicLink(item,topic:topic)
+            }.padding(14).background(Color.rule.opacity(0.21),in:RoundedRectangle(cornerRadius:12))
         }
     }
     private func section(_ text: String) -> some View {
@@ -217,6 +285,7 @@ struct PracticeView: View {
         Group {
             let item = session.selected
             Text(item.title).font(.book(33,bold:true)).fixedSize(horizontal:false,vertical:true)
+            topicIntro
             Text(item.tip).font(.book(17)).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
             if !item.fitsCasio {
                 Label("Some notes fall outside the CT-S300’s standard C2–C7 range. Use the screen keys for those notes.",systemImage:"exclamationmark.triangle")
@@ -338,6 +407,9 @@ struct PracticeView: View {
             } else if session.selected.id=="reading" {
                 secondary("New pattern") { session.choose(.reading()) }
             }
+            if let topic = FoundationLesson.topic(for:session.selected.id) {
+                topicLink(session.selected,topic:topic)
+            }
             secondary("Change practice settings") { session.screen = .setup }
         }
     }
@@ -426,6 +498,9 @@ struct PracticeView: View {
                     Divider().frame(height:19).padding(.horizontal,13)
                     Text(session.activeHands == .both ? "L + R" : session.activeHands == .left ? "LH" : "RH").font(.system(size:14,weight:.bold)).tracking(1)
                 }
+                if !session.selected.imported {
+                    icon("book","Review lesson") { session.explain(session.selected) }
+                }
                 icon("slider.horizontal.3","Practice controls") { session.pause(); options = true }
                     .popover(isPresented:$options) {
                         ScrollView {
@@ -439,7 +514,7 @@ struct PracticeView: View {
                         }.frame(width:285,height:268).presentationCompactAdaptation(.popover)
                     }
             }
-            if w>620 { Text(session.subtitle).font(.script(20)).foregroundStyle(Color.wine).allowsHitTesting(false) }
+            if w>735 { Text(session.subtitle).font(.script(20)).foregroundStyle(Color.wine).allowsHitTesting(false) }
         }.frame(height:w>560 ? 51 : 48)
     }
     private func feedback(_ beat: Double) -> String {

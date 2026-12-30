@@ -2,20 +2,28 @@ import Foundation
 import CoreMIDI
 import AVFoundation
 
-// The Casio supplies its own sound. Only synthesize notes for screen and typing input.
+// The Casio supplies its own sound. Synthesize touch input and lesson demonstrations locally.
 final class KeysAudio {
     private let engine = AVAudioEngine()
     private var voices: [AVAudioPlayerNode] = []
-    private var buffers: [Int: AVAudioPCMBuffer] = [:]
+    private let buffers = NSCache<NSNumber, AVAudioPCMBuffer>()
+    init() { buffers.totalCostLimit = 12 * 1024 * 1024 }
     private var next = 0
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
 
     func play(_ pitch: Int) { sound(pitch) }
     func click(accent: Bool) { sound(accent ? -1 : -2) }
 
-    private func sound(_ pitch: Int) {
+    func demonstrate(_ event: Strike, bpm: Int) {
+        for note in event.notes {
+            sound(note.pitch,duration:note.length*60/Double(bpm))
+        }
+    }
+    func silence() { voices.forEach { $0.stop() } }
+
+    private func sound(_ pitch: Int, duration: Double? = nil) {
         if voices.isEmpty {
-            for _ in 0..<6 {
+            for _ in 0..<12 {
                 let node = AVAudioPlayerNode()
                 engine.attach(node)
                 engine.connect(node, to: engine.mainMixerNode, format: format)
@@ -25,8 +33,13 @@ final class KeysAudio {
         if !engine.isRunning {
             do { try engine.start() } catch { print("Audio unavailable: \(error)"); return }
         }
-        if buffers[pitch] == nil {
-            let frames: AVAudioFrameCount = pitch < 0 ? 1764 : 33075
+        let seconds = pitch < 0 ? 0.04 : min(8,max(0.05,duration ?? 0.75))
+        let frames = AVAudioFrameCount((seconds * format.sampleRate).rounded())
+        let key = NSNumber(value:Int(frames)*512 + (pitch+2)*2 + (duration == nil ? 0 : 1))
+        let rendered: AVAudioPCMBuffer
+        if let cached = buffers.object(forKey:key) {
+            rendered = cached
+        } else {
             guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
                   let samples = buffer.floatChannelData?[0] else { return }
             buffer.frameLength = frames
@@ -34,16 +47,19 @@ final class KeysAudio {
             for i in 0..<Int(frames) {
                 let t = Double(i) / format.sampleRate
                 let angle = 2 * Double.pi * hz * t
-                let envelope = min(1, t * 240) * exp(-5 * t) * min(1, (0.75 - t) * 30)
+                let decay = duration == nil ? exp(-5*t) : 0.6*exp(-4*t)+0.4*exp(-0.48*t)
+                let envelope = min(1, t * 240) * decay * min(1, (seconds - t) * 24)
                 let tone = sin(angle) + 0.28 * sin(2 * angle) + 0.10 * sin(3 * angle)
                 samples[i] = pitch < 0 ? Float(0.24*exp(-125*t)*sin(angle)) : Float(0.21 * envelope * tone)
             }
-            buffers[pitch] = buffer
+            rendered = buffer
+            buffers.setObject(buffer,forKey:key,cost:Int(frames)*MemoryLayout<Float>.size)
         }
         let voice = voices[next]
         next = (next + 1) % voices.count
         voice.stop()
-        if let buffer = buffers[pitch] { voice.scheduleBuffer(buffer); voice.play() }
+        voice.scheduleBuffer(rendered)
+        voice.play()
     }
 }
 

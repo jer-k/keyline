@@ -79,10 +79,11 @@ struct Lesson: Equatable, Codable, Identifiable {
                          intervals: [Int] = [], bpm: Int = 72) -> Lesson {
         var time = 0.0
         let fingered = sequence.allSatisfy { (0...4).contains($0) }
+        let scaleFingers = [1,2,3,1,2,3,4,5]
         let events = sequence.enumerated().map { i, degree -> Strike in
             let length = lengths[i % lengths.count]
             let key = whites[degree] - (left ? 12 : 0)
-            var notes = [Note(pitch: key, length: length, left: left, finger: fingered ? (left ? 5-degree : degree+1) : nil)]
+            var notes = [Note(pitch: key, length: length, left: left, finger: id=="scale" ? scaleFingers[degree] : fingered ? (left ? 5-degree : degree+1) : nil)]
             if !bass.isEmpty && i.isMultiple(of: 4) {
                 notes.append(Note(pitch: whites[bass[i/4 % bass.count]] - 12, length: 4, left: true))
             }
@@ -97,7 +98,7 @@ struct Lesson: Equatable, Codable, Identifiable {
     }
 
     static let studies: [Lesson] = [
-        exercise("first","First steps","Find the pair of black keys at the center. Put your right thumb on the white key just to their left. That’s middle C, on the short line below the staff.",[0,1,2,1, 2,1,0,1, 0,2,1,2, 1,2,1,0],bpm:60),
+        exercise("first","First steps","Find the third pair of black keys from the left on your Casio. Put your right thumb on the white key just to their left. That’s middle C, on the short line below the staff.",[0,1,2,1, 2,1,0,1, 0,2,1,2, 1,2,1,0],bpm:60),
         exercise("five","Five fingers","Rest your right hand on C through G. Finger 1 is your thumb and 5 is your little finger. Watch the notes move from a line to a space.",[0,1,2,3, 4,3,2,1, 0,2,4,3, 2,3,1,0]),
         exercise("thirds","Skipping stones","Two lines or two spaces in a row make a third. Keep your hand still and skip the finger in between.",[0,2,4,2, 1,3,1,3, 4,2,0,2, 3,1,2,0]),
         exercise("length","Slow turns","A hollow note with a stem lasts two beats. Hold it while you count one, two. Then play the two shorter notes.",[0,1,2, 3,2,1, 4,3,2, 1,2,0],lengths:[2,1,1]),
@@ -106,7 +107,7 @@ struct Lesson: Equatable, Codable, Identifiable {
         exercise("bass","Below middle C","Place your left little finger one octave below middle C. In bass clef the bottom line is G and the second space up is C.",[0,1,2,1, 3,4,3,2, 1,3,2,4, 3,2,1,0],left:true,bpm:60),
         exercise("bass2","Left hand skips","Use fingers 5, 3 and 1 for C, E and G. Try looking at the staff before you check the keys.",[0,2,4,2, 1,3,4,2, 0,2,1,3, 4,2,1,0],left:true),
         exercise("double","Paired notes","Notes stacked together sound at the same time. Play both keys together, then release as a pair.",[0,1,2,1, 0,2,1,0],lengths:[2],intervals:[2],bpm:60),
-        exercise("fifths","Open fifths","Play C and G together, then move your thumb up while your little finger stays on G.",[0,1,2,1, 0,2,1,0],lengths:[2],intervals:[4,3,2,3,4,2,3,4],bpm:64),
+        exercise("fifths","Open fifths","Play C and G together, then play D and G with fingers 2 and 5. Listen for the note both pairs share.",[0,1,2,1, 0,2,1,0],lengths:[2],intervals:[4,3,2,3,4,2,3,4],bpm:64),
         exercise("anchor","The anchor","Play both C keys together. Keep the lower C held for four beats while your right hand moves. Repeat each bar.",[0,1,2,1, 2,3,4,3, 4,2,1,2, 3,2,1,0],bass:[0],bpm:52),
         exercise("together","Changing bass","Read the lower staff first. Your left hand changes on beat one while your right hand plays four notes per measure.",[0,1,2,4, 3,1,2,3, 4,3,1,2, 2,4,1,0],bass:[0,1,4,0],bpm:60)
     ]
@@ -138,6 +139,11 @@ struct Round {
         self.lesson = lesson
         self.mode = mode
         self.bpm = max(30,min(200,bpm))
+    }
+    // A separate, read-only score cursor for worked examples. Never added to the journal.
+    init(example: Lesson, step: Int) {
+        self.init(lesson:example)
+        results = Array(repeating:.perfect,count:step)
     }
     var index: Int { results.count }
     var target: Strike? { index < lesson.strikes.count ? lesson.strikes[index] : nil }
